@@ -6,11 +6,7 @@ all-features = true
 
 [advisories]
 version = 2
-ignore = [
-    # chrono is a DIRECT dependency and is unmaintained. Ignored with a reason and an expiry, never waived
-    # (pm-platform ruling 2026-11-29). cargo-deny has no expiry field: removing this entry is how the expiry is honoured.
-    { id = "RUSTSEC-2026-0543", reason = "chrono 0.4.45 unmaintained, direct dependency of auto-discovery; expiry 2026-12-17; exit is HANDOFF row 3 (replace chrono with jiff or time), which deletes this ignore" },
-]
+ignore = []
 
 [licenses]
 version = 2

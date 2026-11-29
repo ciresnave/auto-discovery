@@ -34,7 +34,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 tracing = "0.1.44"
 uuid = { version = "1.27", features = ["v4", "serde"] }
 async-trait = "0.1.92"
-chrono = { version = "0.4.45", features = ["serde"] }
+jiff = "1.0.3"
 
 # Security and verification
 ring = { version = "0.17.14", optional = true }
