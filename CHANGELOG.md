@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.6] - Unreleased
+
+### Changed
+
+- Dependencies: `tokio` 1.54.1; the UPnP HTTP date header is now formatted with `jiff` (output unchanged, a test pins it) and `chrono` is removed from the lockfile. A `deny` job runs in CI. No public API change.
+
 ## [0.3.5] - Unreleased
 
 ### Changed (CI only)

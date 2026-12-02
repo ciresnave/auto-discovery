@@ -152,7 +152,7 @@ impl SsdpProtocol {
             ST: upnp:rootdevice\r\n\
             USN: uuid:{}::upnp:rootdevice\r\n\
             \r\n",
-            chrono::Utc::now().format("%a, %d %b %Y %H:%M:%S GMT"),
+            http_date(jiff::Timestamp::now()),
             service.address,
             service.port,
             service.id
@@ -428,5 +428,24 @@ mod tests {
 
         let result = protocol.discover_services(service_types, timeout).await;
         assert!(result.is_ok());
+    }
+}
+
+/// Format a timestamp as an HTTP-date (RFC 9110 IMF-fixdate), e.g. `Sun, 06 Nov 1994 08:49:37 GMT`.
+fn http_date(ts: jiff::Timestamp) -> String {
+    jiff::fmt::rfc2822::DateTimePrinter::new()
+        .timestamp_to_rfc9110_string(&ts)
+        .expect("timestamp is always printable as an HTTP date")
+}
+
+#[cfg(test)]
+mod http_date_tests {
+    use super::http_date;
+
+    #[test]
+    fn matches_previous_chrono_format() {
+        // Same string the removed chrono call `%a, %d %b %Y %H:%M:%S GMT` produced.
+        let ts: jiff::Timestamp = "1994-11-06T08:49:37Z".parse().unwrap();
+        assert_eq!(http_date(ts), "Sun, 06 Nov 1994 08:49:37 GMT");
     }
 }
