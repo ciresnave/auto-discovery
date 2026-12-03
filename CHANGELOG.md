@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- CI only: the tag-triggered CD workflow (`.github/workflows/cd.yml`) and the `Dockerfile`. Neither could succeed: this is a library with no binary, and the `config/` directory and `cliff.toml` they used do not exist. Publishing and tagging are done by hand. No code or public API change.
+
 ## [0.3.6] - Unreleased
 
 ### Changed
