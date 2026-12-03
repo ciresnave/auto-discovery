@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - CI only: the tag-triggered CD workflow (`.github/workflows/cd.yml`) and the `Dockerfile`. Neither could succeed: this is a library with no binary, and the `config/` directory and `cliff.toml` they used do not exist. Publishing and tagging are done by hand. No code or public API change.
 
+### Changed
+
+- `Cargo.lock`: `pin-project-lite` 0.2.17 (yanked) to 0.2.19.
+
 ## [0.3.6] - Unreleased
 
 ### Changed
