@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.8] - Unreleased
+
+### Security
+
+- `Cargo.lock`: `serde_json` 1.0.151 to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650). No public API change.
+
 ## [0.3.7] - Unreleased
 
 ### Removed
