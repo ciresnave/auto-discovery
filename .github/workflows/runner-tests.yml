@@ -1,0 +1,42 @@
+name: Runner tests (self-hosted)
+
+# Runs the real-multicast SSDP tests (#[ignore]d, because hosted runners do not route multicast) on a
+# self-hosted runner.
+#
+# SECURITY (public repo, CIRESNAVE-EXPECTATIONS 5.1h): never runs fork code. There is deliberately no
+# `pull_request` trigger, and the job names no secret.
+#
+# INERT until the repository variable RUNNER_TESTS_ENABLED is 'true' (set once a runner is registered).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  multicast:
+    name: real SSDP multicast
+    if: vars.RUNNER_TESTS_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, windows, auto-discovery]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      # One thread: the tests share UDP 1900 and one service type. A run that does not pass exactly
+      # 2 library and 2 integration tests is a failure.
+      - name: cargo test (ignored multicast tests)
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --locked --features network-tests --lib --test upnp_tests -- --ignored --test-threads=1 2>&1 | tee multicast.log
+          n=$(grep -c "test result: ok. 2 passed; 0 failed" multicast.log || true)
+          [ "$n" -eq 2 ] || { echo "::error::expected 2+2 multicast tests to pass"; exit 1; }
