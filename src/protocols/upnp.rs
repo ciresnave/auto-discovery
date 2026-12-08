@@ -25,8 +25,6 @@ use tracing::{debug, error, info};
 /// SSDP (Simple Service Discovery Protocol) implementation for UPnP discovery
 pub struct SsdpProtocol {
     registry: Arc<ServiceRegistry>,
-    #[allow(dead_code)]
-    config: DiscoveryConfig,
     /// Background listener task handle
     listener_handle: Option<JoinHandle<()>>,
     /// Shutdown channel sender
@@ -37,13 +35,14 @@ pub struct SsdpProtocol {
 
 impl SsdpProtocol {
     /// Create a new SSDP protocol instance
-    pub fn new(config: DiscoveryConfig) -> Result<Self> {
+    ///
+    /// SSDP currently reads no settings from the configuration.
+    pub fn new(_config: DiscoveryConfig) -> Result<Self> {
         let registry = Arc::new(ServiceRegistry::new());
         let registered_services = Arc::new(RwLock::new(HashMap::new()));
 
         Ok(Self {
             registry,
-            config,
             listener_handle: None,
             shutdown_tx: None,
             registered_services,
