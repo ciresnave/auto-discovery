@@ -1,6 +1,6 @@
 [package]
 name = "auto-discovery"
-version = "0.3.8"
+version = "0.4.0"
 edition = "2024"
 # Highest rust-version among locked dependencies (uuid 1.27); CI `msrv` job.
 rust-version = "1.89"
@@ -29,7 +29,7 @@ network-tests = []
 
 [dependencies]
 tokio = { version = "1.53", features = ["full"] }
-mdns-sd = { version = "0.21.4", optional = true }
+mdns-sd = { version = "0.22.1", optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
 tracing = "0.1.44"
 uuid = { version = "1.27", features = ["v4", "serde"] }

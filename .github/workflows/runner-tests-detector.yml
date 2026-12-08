@@ -1,0 +1,30 @@
+name: Runner tests detector
+
+# Goes RED when the self-hosted run has not succeeded recently: a dead runner or disabled schedule
+# would otherwise look green. Hosted runner. INERT until RUNNER_TESTS_ENABLED is 'true'.
+on:
+  schedule:
+    - cron: "7 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  freshness:
+    name: last successful runner run is recent
+    if: vars.RUNNER_TESTS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: check the last successful runner-tests.yml run
+        shell: bash
+        run: |
+          set -euo pipefail
+          last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow runner-tests.yml --branch main \
+                   --status success --limit 1 --json createdAt --jq '.[0].createdAt // ""')
+          [ -n "$last" ] || { echo "::error::no successful runner run exists"; exit 1; }
+          age=$(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 ))
+          echo "last success: $last (${age} days)"
+          [ "$age" -le 7 ] || { echo "::error::last successful runner run is ${age} days old"; exit 1; }

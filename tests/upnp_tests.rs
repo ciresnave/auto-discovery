@@ -54,7 +54,6 @@ async fn test_ssdp_service_registration() -> Result<()> {
         "Service should be registered"
     );
 
-    // Try to discover services (this might fail due to network issues)
     let discovered = ssdp
         .discover_services(
             vec![ServiceType::new("urn:test-service-type")?],
@@ -62,21 +61,12 @@ async fn test_ssdp_service_registration() -> Result<()> {
         )
         .await?;
 
-    // For now, just check that the service registration worked
-    // Discovery might fail in some environments due to firewall/network restrictions
-    if discovered.is_empty() {
-        println!(
-            "Warning: SSDP discovery failed - this might be due to network/firewall restrictions"
-        );
-        println!("But service registration and verification works correctly");
-    } else {
-        // Verify the discovered service matches what we registered
-        let found_service = discovered.iter().find(|s| s.name == service.name);
-        assert!(
-            found_service.is_some(),
-            "Registered service not found in discovery results"
-        );
-    }
+    // SSDP carries no friendly name: a discovered service is named by its USN.
+    let usn = format!("uuid:{}", service.id);
+    assert!(
+        discovered.iter().any(|s| s.name == usn),
+        "Registered service not found in discovery results"
+    );
 
     // Cleanup
     ssdp.unregister_service(&service).await?;
@@ -203,7 +193,6 @@ async fn test_ssdp_multiple_services() -> Result<()> {
         );
     }
 
-    // Try discovery (may fail due to network restrictions)
     let discovered = ssdp
         .discover_services(
             vec![ServiceType::new("urn:test-service-type")?],
@@ -211,23 +200,14 @@ async fn test_ssdp_multiple_services() -> Result<()> {
         )
         .await?;
 
-    // For now, just log if discovery fails
-    if discovered.len() != services.len() {
-        println!(
-            "Warning: Expected {} services but discovered {}. This might be due to network/firewall restrictions.",
-            services.len(),
-            discovered.len()
+    // SSDP carries no friendly name: a discovered service is named by its USN.
+    for service in &services {
+        let usn = format!("uuid:{}", service.id);
+        assert!(
+            discovered.iter().any(|s| s.name == usn),
+            "Service {} not found in discovery results",
+            service.name
         );
-    } else {
-        // Verify all services are found
-        for service in &services {
-            let found = discovered.iter().any(|s| s.name == service.name);
-            assert!(
-                found,
-                "Service {} not found in discovery results",
-                service.name
-            );
-        }
     }
 
     // Cleanup
