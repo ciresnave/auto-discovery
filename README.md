@@ -29,7 +29,7 @@ Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-auto-discovery = "0.3"
+auto-discovery = "0.4"
 tokio = { version = "1.0", features = ["full"] }
 ```
 
