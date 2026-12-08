@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking** (feature `mdns-sd`): `mdns-sd` 0.21 to 0.22. `From<mdns_sd::Error> for DiscoveryError` is public, so a caller using `mdns-sd` directly must move to 0.22 too.
 - `Cargo.lock`: compatible dependencies updated to their latest versions.
 
+### Fixed
+
+- SSDP discovery takes a service's port, and its address when usable, from `LOCATION` instead of the responding socket. Responses with an unparseable `LOCATION` are ignored.
+
 ## [0.3.8] - Unreleased
 
 ### Security

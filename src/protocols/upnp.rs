@@ -11,7 +11,7 @@ use crate::{
 use async_trait::async_trait;
 use std::{
     collections::HashMap,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -147,14 +147,13 @@ impl SsdpProtocol {
             CACHE-CONTROL: max-age=1800\r\n\
             DATE: {}\r\n\
             EXT:\r\n\
-            LOCATION: http://{}:{}/\r\n\
+            LOCATION: http://{}/\r\n\
             SERVER: AutoDiscovery/1.0 UPnP/1.0\r\n\
             ST: upnp:rootdevice\r\n\
             USN: uuid:{}::upnp:rootdevice\r\n\
             \r\n",
             http_date(jiff::Timestamp::now()),
-            service.address,
-            service.port,
+            SocketAddr::new(service.address, service.port),
             service.id
         );
 
@@ -193,13 +192,15 @@ impl SsdpProtocol {
             "NOTIFY * HTTP/1.1\r\n\
             HOST: 239.255.255.250:1900\r\n\
             CACHE-CONTROL: max-age=1800\r\n\
-            LOCATION: http://{}:{}/\r\n\
+            LOCATION: http://{}/\r\n\
             NT: upnp:rootdevice\r\n\
             NTS: {}\r\n\
             USN: uuid:{}::upnp:rootdevice\r\n\
             SERVER: AutoDiscovery/1.0 UPnP/1.0\r\n\
             \r\n",
-            service.address, service.port, notification_type, service.id
+            SocketAddr::new(service.address, service.port),
+            notification_type,
+            service.id
         );
 
         let multicast_addr: SocketAddr = "239.255.255.250:1900".parse().unwrap();
@@ -225,15 +226,20 @@ impl SsdpProtocol {
 
         if let (Some(location), Some(usn)) = (location, usn) {
             let service_id = usn.split("::").next().unwrap_or("unknown").to_string();
+            let (host, port) = parse_location(&location)?;
             let mut service = ServiceInfo::new(
                 service_id,
                 "upnp._tcp",
-                addr.port(),
+                port,
                 Some(vec![("location", &location), ("usn", &usn)]),
             )
             .ok()?;
 
-            service.address = addr.ip();
+            // A hostname, loopback or unspecified address in LOCATION is not reachable as written
+            // (an unset service address is 127.0.0.1), so use the responder's address then.
+            service.address = host
+                .filter(|ip| !ip.is_loopback() && !ip.is_unspecified())
+                .unwrap_or_else(|| addr.ip());
 
             Some(service)
         } else {
@@ -428,6 +434,69 @@ mod tests {
 
         let result = protocol.discover_services(service_types, timeout).await;
         assert!(result.is_ok());
+    }
+}
+
+/// Split an `http`/`https` LOCATION URL into its IP address (`None` for a hostname) and port.
+fn parse_location(location: &str) -> Option<(Option<IpAddr>, u16)> {
+    let (scheme, rest) = location.split_once("://")?;
+    let default_port = match scheme.to_ascii_lowercase().as_str() {
+        "http" => 80,
+        "https" => 443,
+        _ => return None,
+    };
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let authority = authority.rsplit('@').next()?;
+
+    if let Ok(socket) = authority.parse::<SocketAddr>() {
+        return Some((Some(socket.ip()), socket.port()));
+    }
+    if let Some(v6) = authority.strip_prefix('[') {
+        return Some((Some(v6.strip_suffix(']')?.parse().ok()?), default_port));
+    }
+    match authority.split_once(':') {
+        Some((host, port)) if !host.is_empty() => Some((None, port.parse().ok()?)),
+        Some(_) => None,
+        None if authority.is_empty() => None,
+        None => Some((authority.parse().ok(), default_port)),
+    }
+}
+
+#[cfg(test)]
+mod location_tests {
+    use super::*;
+
+    fn parse(location: &str) -> Option<(String, u16)> {
+        let response = format!("HTTP/1.1 200 OK\r\nLOCATION: {location}\r\nUSN: uuid:a::b\r\n\r\n");
+        let responder = "192.0.2.9:50000".parse().unwrap();
+        SsdpProtocol::parse_service_from_response(&response, responder)
+            .map(|s| (s.address.to_string(), s.port))
+    }
+
+    #[test]
+    fn address_and_port_come_from_location() {
+        let got = |a: &str, p| Some((a.to_string(), p));
+        assert_eq!(parse("http://192.0.2.1:8080/d.xml"), got("192.0.2.1", 8080));
+        assert_eq!(parse("http://192.0.2.1/"), got("192.0.2.1", 80));
+        assert_eq!(parse("https://[2001:db8::1]/"), got("2001:db8::1", 443));
+        assert_eq!(parse("http://[2001:db8::1]:81/"), got("2001:db8::1", 81));
+        // Not reachable as written: keep the responder's address, take the port.
+        assert_eq!(parse("http://127.0.0.1:8080/"), got("192.0.2.9", 8080));
+        assert_eq!(parse("http://printer.local:631/"), got("192.0.2.9", 631));
+    }
+
+    #[test]
+    fn unusable_location_is_rejected() {
+        for bad in [
+            "",
+            "nonsense",
+            "ftp://192.0.2.1/",
+            "http:///x",
+            "http://h:0/",
+            "http://h:99999/",
+        ] {
+            assert_eq!(parse(bad), None, "{bad}");
+        }
     }
 }
 
