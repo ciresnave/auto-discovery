@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-09 (allocated by pm-assist)
+
+### Changed
+
+- SSDP discovery takes a service's port, and its address when usable, from `LOCATION`; a hostname, loopback or unspecified address falls back to the responder's address. Responses with an unparseable `LOCATION` are ignored.
+- Outgoing SSDP `LOCATION` brackets IPv6 addresses.
+
 ## [0.4.0] - Unreleased
 
 ### Changed
