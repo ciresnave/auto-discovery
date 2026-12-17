@@ -135,7 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: EmbarkStudios/cargo-deny-action@70f81531115945ba6eb6b941ec9d39d063438eb9 # v2
+      - uses: ciresnave/coderipper/.github/actions/cargo-deny@7c9fd1f8bc0fadf3d09b872ed873f73a5898e4c0 # coderipper 0.52.6 (cargo-deny 0.20.2, SHA-256 checked)
 
   security-audit:
     name: Security Audit
